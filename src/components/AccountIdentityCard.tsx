@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { AccountProfileForm } from "@/components/AccountProfileForm";
 import { FormSheet } from "@/components/Sheet";
-import { NavIcon } from "@/components/NavIcon";
+import { AccountProfilePhoto } from "@/components/AccountProfilePhoto";
 import { RoleBadge } from "@/components/UserForms";
 import type { UserRole } from "@/generated/prisma/client";
 
@@ -19,6 +19,8 @@ export function AccountIdentityCard({
   role,
   showRole,
   profile,
+  hasProfilePhoto,
+  profilePhotoStorageReady,
 }: {
   name: string;
   email: string;
@@ -26,6 +28,8 @@ export function AccountIdentityCard({
   role: UserRole;
   /** Role badge for people with admin privileges (as in the sidebar). */
   showRole: boolean;
+  hasProfilePhoto: boolean;
+  profilePhotoStorageReady: boolean;
   profile: {
     firstName: string;
     lastName: string;
@@ -37,9 +41,7 @@ export function AccountIdentityCard({
 
   return (
     <div className="flex max-w-xl items-center gap-4 rounded-xl border border-stone-200 bg-white p-4">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-stone-900 text-white">
-        <NavIcon label="account" className="h-7 w-7" />
-      </span>
+      <AccountProfilePhoto hasPhoto={hasProfilePhoto} storageReady={profilePhotoStorageReady} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-lg font-semibold">{name}</p>
         <p className="truncate text-sm text-stone-600">{email}</p>

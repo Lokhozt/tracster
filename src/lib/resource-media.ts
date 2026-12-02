@@ -34,6 +34,12 @@ const imageMimeTypes = new Set([
   "image/webp",
 ]);
 
+export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024;
+
+export function isAllowedProfilePhotoMimeType(mimeType: string) {
+  return imageMimeTypes.has(mimeType.toLowerCase());
+}
+
 export function isAllowedResourceMimeType(mimeType: string) {
   const normalized = mimeType.toLowerCase();
   return (

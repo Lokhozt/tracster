@@ -34,6 +34,8 @@ model User {
   showBirthdayOnPlanning Boolean          @default(true)
   /// Secret of the personal calendar subscription link (ICS feed); null when not enabled.
   calendarFeedToken      String?          @unique
+  profilePhotoStorageKey String?          @unique
+  profilePhotoMimeType   String?
   passwordHash           String
   createdAt              DateTime         @default(now())
   updatedAt              DateTime         @updatedAt

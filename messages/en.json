@@ -74,6 +74,14 @@
     "birthdayPlanningVisibilityError": "Unable to update birthday visibility.",
     "preferences": "Preferences",
     "information": "Information",
-    "languageShort": "Language"
+    "languageShort": "Language",
+    "profilePhotoAdd": "Add photo",
+    "profilePhotoChange": "Change photo",
+    "profilePhotoRemove": "Remove",
+    "profilePhotoUnavailable": "Photo upload is not available on this site.",
+    "profilePhotoUploadProgress": "Uploading… {progress}%",
+    "profilePhotoUploadError": "Unable to update your profile photo.",
+    "profilePhotoUploadFailed": "Upload failed.",
+    "profilePhotoRemoveError": "Unable to remove your profile photo."
   }
 }

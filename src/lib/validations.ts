@@ -46,6 +46,20 @@ export const updateOwnProfileSchema = z.object({
   phone: z.string().trim().max(30).optional(),
 });
 
+export const profilePhotoUploadSchema = z.object({
+  fileName: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(1).max(150),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024, { message: "Profile photos are limited to 5 MB." }),
+});
+
+export const profilePhotoCompleteSchema = z.object({
+  storageKey: z.string().trim().min(1).max(512),
+});
+
 /** Account preferences saved one at a time from the Compte page. */
 export const updateOwnPreferencesSchema = z.object({
   displayLanguage: z.enum(["english", "french"]).optional(),

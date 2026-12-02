@@ -10,6 +10,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 const STATIC_PREFIX = "static/";
 const RESOURCE_PREFIX = "ressources/choreographies/";
 const DOCUMENT_PREFIX = "ressources/documents/";
+const USER_PHOTO_PREFIX = "ressources/user-photos/";
 
 export type S3Config = {
   bucket: string;
@@ -174,6 +175,18 @@ export function documentObjectKey(documentId: string, fileName: string) {
     throw new Error("Invalid document object key.");
   }
   return `${DOCUMENT_PREFIX}${documentId}/${fileName}`;
+}
+
+export function userProfilePhotoObjectKey(userId: string, fileName: string) {
+  if (!/^[A-Za-z0-9_-]+$/.test(userId) || !/^[A-Za-z0-9._-]+$/.test(fileName)) {
+    throw new Error("Invalid profile photo object key.");
+  }
+  return `${USER_PHOTO_PREFIX}${userId}/${fileName}`;
+}
+
+export function isUserProfilePhotoStorageKey(userId: string, storageKey: string) {
+  const prefix = `${USER_PHOTO_PREFIX}${userId}/`;
+  return storageKey.startsWith(prefix) && storageKey.length > prefix.length;
 }
 
 export async function createChoreographyResourceUploadUrl(options: {

@@ -74,6 +74,14 @@
     "birthdayPlanningVisibilityError": "Impossible de mettre à jour la visibilité de l’anniversaire.",
     "preferences": "Préférences",
     "information": "Informations",
-    "languageShort": "Langue"
+    "languageShort": "Langue",
+    "profilePhotoAdd": "Ajouter une photo",
+    "profilePhotoChange": "Changer la photo",
+    "profilePhotoRemove": "Supprimer",
+    "profilePhotoUnavailable": "L’envoi de photo n’est pas disponible sur ce site.",
+    "profilePhotoUploadProgress": "Envoi… {progress} %",
+    "profilePhotoUploadError": "Impossible de mettre à jour votre photo de profil.",
+    "profilePhotoUploadFailed": "Échec de l’envoi.",
+    "profilePhotoRemoveError": "Impossible de supprimer votre photo de profil."
   }
 }

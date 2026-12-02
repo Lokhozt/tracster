@@ -27,6 +27,7 @@ import {
   isGoogleCalendarConfigured,
   serializeGoogleConnection,
 } from "@/lib/google-calendar";
+import { isS3Configured } from "@/lib/s3";
 
 type PageProps = {
   searchParams: Promise<{ googleCalendar?: string }>;
@@ -38,17 +39,22 @@ export default async function AccountPage({ searchParams }: PageProps) {
     redirect("/login");
   }
 
-  const [connection, query, locale, t, cookieStore, tComponents, tNavigation] = await Promise.all([
-    prisma.googleCalendarConnection.findUnique({
-      where: { id: connectionIdFor("USER", user.id) },
-    }),
-    searchParams,
-    getLocale(),
-    getTranslations("Account"),
-    cookies(),
-    getTranslations("Components"),
-    getTranslations("Navigation"),
-  ]);
+  const [connection, profilePhoto, query, locale, t, cookieStore, tComponents, tNavigation] =
+    await Promise.all([
+      prisma.googleCalendarConnection.findUnique({
+        where: { id: connectionIdFor("USER", user.id) },
+      }),
+      prisma.user.findUnique({
+        where: { id: user.id },
+        select: { profilePhotoStorageKey: true },
+      }),
+      searchParams,
+      getLocale(),
+      getTranslations("Account"),
+      cookies(),
+      getTranslations("Components"),
+      getTranslations("Navigation"),
+    ]);
   const themePreference = parseThemePreference(cookieStore.get(THEME_COOKIE)?.value);
 
   return (
@@ -65,6 +71,8 @@ export default async function AccountPage({ searchParams }: PageProps) {
             lastName: user.lastName,
             phone: user.phone,
           }}
+          hasProfilePhoto={Boolean(profilePhoto?.profilePhotoStorageKey)}
+          profilePhotoStorageReady={isS3Configured()}
         />
         {/* Preferences as compact rows. */}
         <section className="max-w-xl">
