@@ -10,6 +10,7 @@ export type NavItem = {
     | "documents"
     | "videos"
     | "unavailability"
+    | "locationUnavailability"
     | "scheduling"
     | "settings"
     | "account"
@@ -68,6 +69,11 @@ const adminNavItems: NavItem[] = [
     match: (pathname) => pathname.startsWith("/scheduling"),
   },
   {
+    href: "/location-unavailability",
+    label: "locationUnavailability",
+    match: (pathname) => pathname.startsWith("/location-unavailability"),
+  },
+  {
     href: "/settings",
     label: "settings",
     match: (pathname) =>
@@ -103,6 +109,7 @@ export const MORE_MENU_PATHS = [
   "/settings",
   "/users",
   "/scheduling",
+  "/location-unavailability",
 ];
 
 export const moreNavItem: NavItem = {

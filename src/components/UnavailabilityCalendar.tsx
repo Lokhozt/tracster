@@ -248,16 +248,35 @@ function timeframeSegments(
   return segments;
 }
 
-async function fetchTimeframes(
-  userId: string,
-  from: Date,
-  to: Date,
-): Promise<SerializedUnavailability[]> {
+type UnavailabilityResource = "user" | "location";
+
+function listUrl(resource: UnavailabilityResource, entityId: string, from: Date, to: Date) {
   const params = new URLSearchParams({
     from: from.toISOString(),
     to: to.toISOString(),
   });
-  const response = await fetch(`/api/users/${userId}/unavailability?${params.toString()}`);
+  return resource === "location"
+    ? `/api/locations/${entityId}/unavailability?${params.toString()}`
+    : `/api/users/${entityId}/unavailability?${params.toString()}`;
+}
+
+function createUrl(resource: UnavailabilityResource, entityId: string) {
+  return resource === "location"
+    ? `/api/locations/${entityId}/unavailability`
+    : `/api/users/${entityId}/unavailability`;
+}
+
+function mutateUrl(resource: UnavailabilityResource, id: string) {
+  return resource === "location" ? `/api/location-unavailability/${id}` : `/api/unavailability/${id}`;
+}
+
+async function fetchTimeframes(
+  resource: UnavailabilityResource,
+  entityId: string,
+  from: Date,
+  to: Date,
+): Promise<SerializedUnavailability[]> {
+  const response = await fetch(listUrl(resource, entityId, from, to));
   if (!response.ok) {
     throw new Error("UNAVAILABILITY_LOAD_FAILED");
   }
@@ -285,12 +304,19 @@ function formatPeriod(startsAt: string, endsAt: string, locale: string): string 
 export function UnavailabilityCalendar({
   currentUserId,
   users,
+  entityOptions,
+  resource = "user",
+  entitySelectLabel,
   initialTimeframes,
   initialWeekStart,
   startOfDayHour,
 }: {
   currentUserId: string;
   users?: UnavailabilityUserOption[];
+  /** When set, replaces `users` and drives the entity picker (e.g. locations). */
+  entityOptions?: UnavailabilityUserOption[];
+  resource?: UnavailabilityResource;
+  entitySelectLabel?: string;
   initialTimeframes: SerializedUnavailability[];
   // Calendar day (yyyy-MM-dd) rather than an instant: the grid is laid out in the
   // viewer's timezone, which can differ from the server's.
@@ -314,6 +340,7 @@ export function UnavailabilityCalendar({
     [initialWeekStart],
   );
   const [weekStart, setWeekStart] = useState(firstWeekStart);
+  const pickerOptions = entityOptions ?? users;
   const [viewingUserId, setViewingUserId] = useState(currentUserId);
   const [timeframes, setTimeframes] = useState(initialTimeframes);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -398,7 +425,7 @@ export function UnavailabilityCalendar({
     setLoading(true);
     setError(null);
     try {
-      const entries = await fetchTimeframes(viewingUserId, weekStart, weekEnd);
+      const entries = await fetchTimeframes(resource, viewingUserId, weekStart, weekEnd);
       setTimeframes(entries);
       setSelectedId((current) =>
         current && entries.some((entry) => entry.id === current) ? current : null,
@@ -408,7 +435,7 @@ export function UnavailabilityCalendar({
     } finally {
       setLoading(false);
     }
-  }, [viewingUserId, weekStart, weekEnd, t]);
+  }, [resource, viewingUserId, weekStart, weekEnd, t]);
 
   useEffect(() => {
     // Loading the selected week is the external synchronization owned by this effect.
@@ -578,7 +605,7 @@ export function UnavailabilityCalendar({
     let data: { error?: string; timeframe?: unknown; deletedIds?: unknown };
     try {
       response = await fetch(
-        id ? `/api/unavailability/${id}` : `/api/users/${viewingUserId}/unavailability`,
+        id ? mutateUrl(resource, id) : createUrl(resource, viewingUserId),
         {
           method: id ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
@@ -747,7 +774,7 @@ export function UnavailabilityCalendar({
     setSaving(true);
     setError(null);
 
-    const response = await fetch(`/api/unavailability/${id}`, {
+    const response = await fetch(mutateUrl(resource, id), {
       method: "DELETE",
     });
 
@@ -882,11 +909,12 @@ export function UnavailabilityCalendar({
       data-swipe-lock={scrollLocked || pressing ? "" : undefined}
     >
       <Card>
-        {users && users.length > 0 && (
+        {pickerOptions && pickerOptions.length > 0 && (
           <div className="mb-3 max-w-md sm:mb-4">
             {/* Phones: the select already shows whose calendar this is. */}
             <Label htmlFor="unavailability-user" className="max-sm:sr-only">
-              {t("unavailabilityUser")}
+              {entitySelectLabel ??
+                (resource === "location" ? t("unavailabilityLocation") : t("unavailabilityUser"))}
             </Label>
             <Select
               id="unavailability-user"
@@ -901,9 +929,9 @@ export function UnavailabilityCalendar({
                 setError(null);
               }}
             >
-              {users.map((entry) => (
+              {pickerOptions.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.id === currentUserId
+                  {resource === "user" && entry.id === currentUserId
                     ? t("unavailabilityUserSelf", { name: entry.name })
                     : entry.name}
                 </option>

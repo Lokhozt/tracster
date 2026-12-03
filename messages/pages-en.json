@@ -51,6 +51,12 @@
       "intro": "Mark periods when you are not available. Click a date to mark the whole day, click it again to clear it, or use the calendar to draw, move, and resize blocks.",
       "adminIntro": "Mark periods when you or another member are not available. Choose whose calendar to edit, then draw, move, and resize blocks as usual."
     },
+    "LocationUnavailability": {
+      "title": "Location unavailability",
+      "intro": "Mark when each rehearsal location is unavailable. Pick a location, then use the same calendar as member unavailability to draw, move, and resize blocks.",
+      "noLocations": "No locations are defined yet.",
+      "addLocationsLink": "Add locations in settings"
+    },
     "Scheduling": {
       "title": "Scheduling",
       "intro": "Build an optimized rehearsal weekend: pick pieces, days, and locations, then choose one of the generated calendars. Confirming creates the rehearsals."

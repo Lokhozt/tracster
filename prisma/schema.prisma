@@ -202,9 +202,23 @@ model Location {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  events Event[]
+  events         Event[]
+  unavailability LocationUnavailability[]
 
   @@unique([name])
+}
+
+model LocationUnavailability {
+  id         String   @id @default(cuid())
+  locationId String
+  startsAt   DateTime
+  endsAt     DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  location Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([locationId, startsAt])
 }
 
 model Tag {

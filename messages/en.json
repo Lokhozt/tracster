@@ -25,6 +25,8 @@
     "documents": "Documents",
     "videos": "My videos",
     "unavailability": "Unavailability",
+    "locationUnavailability": "Location unavailability",
+    "locationUnavailabilityShort": "Locations",
     "scheduling": "Scheduling",
     "settings": "Settings",
     "account": "Account",

@@ -23,7 +23,11 @@ type SidebarUser = {
   adminPrivilegesEnabled: boolean;
 };
 
-const ADMIN_LABELS: ReadonlySet<NavItem["label"]> = new Set(["scheduling", "settings"]);
+const ADMIN_LABELS: ReadonlySet<NavItem["label"]> = new Set([
+  "scheduling",
+  "locationUnavailability",
+  "settings",
+]);
 
 // Widths and label visibility live in globals.css (`.app-sidebar`, `.sidebar-label`): an icon
 // rail between lg and xl or when collapsed (names in tooltips), full width otherwise.

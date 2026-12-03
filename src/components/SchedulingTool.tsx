@@ -3,8 +3,9 @@
 import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { format } from "date-fns";
+import { addDays, format, startOfDay } from "date-fns";
 import { enUS, fr } from "date-fns/locale";
 import { DateTime24Input } from "@/components/DateTime24Input";
 import { LocationUnavailabilityImport } from "@/components/LocationUnavailabilityImport";
@@ -12,12 +13,7 @@ import { SchedulingImageExportButton } from "@/components/PlanningImageExport";
 import { SchedulingCandidateCalendar } from "@/components/SchedulingCandidateCalendar";
 import { SchedulingPlanEditor } from "@/components/SchedulingPlanEditor";
 import { Button, Card, Input, Label, Select } from "@/components/ui";
-import {
-  combineDateAndTime,
-  HOURS_24,
-  todayDateInputValue,
-  type DateTimeParts,
-} from "@/lib/datetime";
+import { combineDateAndTime, todayDateInputValue, type DateTimeParts } from "@/lib/datetime";
 import { parseDayKey } from "@/lib/scheduling/intervals";
 import { useSchedulePlacementHistory } from "@/lib/scheduling/placement-history";
 import { swappedPlacements } from "@/lib/scheduling/swap-placements";
@@ -69,17 +65,12 @@ const STEPS = [
   "edit",
 ] as const;
 
-const MINUTES_5 = Array.from({ length: 12 }, (_, index) => String(index * 5).padStart(2, "0"));
-
 function newItemId() {
   return crypto.randomUUID();
 }
 
-function defaultUnavailabilityTimes(day: string): { start: DateTimeParts; end: DateTimeParts } {
-  return {
-    start: { date: day, hour: "12", minute: "00" },
-    end: { date: day, hour: "14", minute: "00" },
-  };
+function schedulingLocationUnavailabilityId(entry: LocationUnavailability) {
+  return `${entry.locationId}|${entry.day}|${entry.startsAt}|${entry.endsAt}`;
 }
 
 function itemLabel(
@@ -130,6 +121,10 @@ export function SchedulingTool({
   const [locationUnavailabilities, setLocationUnavailabilities] = useState<
     Array<LocationUnavailability & { id: string }>
   >([]);
+  const [locationUnavailabilityLoading, setLocationUnavailabilityLoading] = useState(false);
+  const [locationUnavailabilityError, setLocationUnavailabilityError] = useState<string | null>(
+    null,
+  );
   const [restMinutes, setRestMinutes] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -147,6 +142,59 @@ export function SchedulingTool({
 
   const selectedChoreography = choreographies.find((entry) => entry.id === selectedChoreographyId);
   const selectedCandidate = candidates.find((entry) => entry.id === selectedCandidateId);
+
+  useEffect(() => {
+    if (days.length === 0 || locationIds.length === 0) {
+      setLocationUnavailabilities([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLocationUnavailabilityLoading(true);
+    setLocationUnavailabilityError(null);
+
+    const sortedDays = [...days].sort();
+    const from = startOfDay(parseDayKey(sortedDays[0]!));
+    const to = addDays(startOfDay(parseDayKey(sortedDays[sortedDays.length - 1]!)), 1);
+    const params = new URLSearchParams({
+      from: from.toISOString(),
+      to: to.toISOString(),
+    });
+    for (const locationId of locationIds) {
+      params.append("locationId", locationId);
+    }
+
+    void fetch(`/api/locations/unavailability?${params.toString()}`)
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error("LOAD_FAILED");
+        }
+        const data = (await response.json()) as { unavailabilities?: LocationUnavailability[] };
+        if (cancelled) {
+          return;
+        }
+        setLocationUnavailabilities(
+          (data.unavailabilities ?? []).map((entry) => ({
+            ...entry,
+            id: schedulingLocationUnavailabilityId(entry),
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLocationUnavailabilityError(t("locationUnavailabilityLoadError"));
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLocationUnavailabilityLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [days, locationIds, t]);
 
   function addItem() {
     if (!selectedChoreographyId) {
@@ -734,9 +782,6 @@ export function SchedulingTool({
                     className="text-stone-500 hover:text-stone-800"
                     onClick={() => {
                       setDays(days.filter((entry) => entry !== day));
-                      setLocationUnavailabilities((current) =>
-                        current.filter((entry) => entry.day !== day),
-                      );
                     }}
                     aria-label={t("removeDay", {day: format(parseDayKey(day), "PPP", {locale: dateLocale})})}
                   >
@@ -808,53 +853,64 @@ export function SchedulingTool({
 
           <div>
             <p className="mb-2 text-sm font-medium text-stone-800">{t("locationUnavailability")}</p>
-            <p className="mb-3 text-sm text-stone-600">{t("locationHoursHelp")}</p>
+            <p className="mb-3 text-sm text-stone-600">
+              {t("locationHoursHelp")}{" "}
+              <Link
+                href="/location-unavailability"
+                className="font-medium text-stone-800 underline"
+              >
+                {t("locationUnavailabilityEditLink")}
+              </Link>
+            </p>
+            {locationUnavailabilityLoading && (
+              <p className="mb-3 text-sm text-stone-500">{t("loadingLocationUnavailability")}</p>
+            )}
+            {locationUnavailabilityError && (
+              <p className="mb-3 text-sm text-red-600">{locationUnavailabilityError}</p>
+            )}
             <div className="mb-4">
               <LocationUnavailabilityImport
                 locations={locations}
                 onApply={({ days: importedDays, locationIds: importedLocationIds, unavailabilities }) => {
-                  const importedLocationSet = new Set(importedLocationIds);
-                  const importedDaySet = new Set(importedDays);
-                  if (importedDays.length > 0) {
-                    setDays(importedDays);
-                  }
-                  setLocationIds((current) => [
-                    ...new Set([...current, ...importedLocationIds]),
-                  ]);
-                  setLocationUnavailabilities((current) => [
-                    ...current.filter(
-                      (entry) =>
-                        importedDaySet.has(entry.day) &&
-                        !importedLocationSet.has(entry.locationId),
-                    ),
-                    ...unavailabilities.map((entry) => ({ ...entry, id: newItemId() })),
-                  ]);
+                  void (async () => {
+                    setError(null);
+                    const response = await fetch("/api/locations/unavailability", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        days: importedDays,
+                        locationIds: importedLocationIds,
+                        unavailabilities: unavailabilities.map((entry) => ({
+                          locationId: entry.locationId,
+                          startsAt: entry.startsAt,
+                          endsAt: entry.endsAt,
+                        })),
+                      }),
+                    });
+                    if (!response.ok) {
+                      const data = (await response.json().catch(() => null)) as {
+                        error?: string;
+                      } | null;
+                      setError(data?.error ?? t("locationUnavailabilityLoadError"));
+                      return;
+                    }
+                    if (importedDays.length > 0) {
+                      setDays(importedDays);
+                    }
+                    setLocationIds((current) => [
+                      ...new Set([...current, ...importedLocationIds]),
+                    ]);
+                  })();
                 }}
               />
             </div>
-            <div className="space-y-4">
-              {locationIds.map((locationId) => {
-                const location = locations.find((entry) => entry.id === locationId);
-                const entries = locationUnavailabilities.filter(
-                  (entry) => entry.locationId === locationId && days.includes(entry.day),
-                );
-                return (
-                  <LocationUnavailabilityCard
-                    key={locationId}
-                    name={location?.name ?? t("location")}
-                    locationId={locationId}
-                    days={days}
-                    entries={entries}
-                    onAdd={(entry) =>
-                      setLocationUnavailabilities((current) => [...current, { ...entry, id: newItemId() }])
-                    }
-                    onRemove={(id) =>
-                      setLocationUnavailabilities((current) => current.filter((entry) => entry.id !== id))
-                    }
-                  />
-                );
-              })}
-            </div>
+            <p className="text-sm text-stone-600">
+              {visibleLocationUnavailabilities().length === 0
+                ? t("noUnavailability")
+                : t("locationUnavailabilityCount", {
+                    count: visibleLocationUnavailabilities().length,
+                  })}
+            </p>
           </div>
 
           <div className="max-w-xs">
@@ -1056,156 +1112,6 @@ function CaveatList({
           ))}
         </ul>
       )}
-    </div>
-  );
-}
-
-function LocationUnavailabilityCard({
-  name,
-  locationId,
-  days,
-  entries,
-  onAdd,
-  onRemove,
-}: {
-  name: string;
-  locationId: string;
-  days: string[];
-  entries: Array<LocationUnavailability & { id: string }>;
-  onAdd: (entry: LocationUnavailability) => void;
-  onRemove: (id: string) => void;
-}) {
-  const t = useTranslations("Components");
-  const locale = useLocale();
-  const dateLocale = locale === "fr" ? fr : enUS;
-  const [day, setDay] = useState(days[0] ?? "");
-  const [times, setTimes] = useState(() => defaultUnavailabilityTimes(days[0] ?? todayDateInputValue()));
-
-  useEffect(() => {
-    if (days.length === 0) {
-      return;
-    }
-    if (!days.includes(day)) {
-      const nextDay = days[0];
-      setDay(nextDay);
-      setTimes(defaultUnavailabilityTimes(nextDay));
-    }
-  }, [days, day]);
-
-  function addEntry() {
-    const selectedDay = days.includes(day) ? day : days[0];
-    if (!selectedDay) {
-      return;
-    }
-    const start = combineDateAndTime(selectedDay, times.start.hour, times.start.minute);
-    const end = combineDateAndTime(selectedDay, times.end.hour, times.end.minute);
-    if (end <= start) {
-      return;
-    }
-    onAdd({
-      locationId,
-      day: selectedDay,
-      startsAt: start.toISOString(),
-      endsAt: end.toISOString(),
-    });
-  }
-
-  return (
-    <div className="rounded-lg border border-stone-200 p-3">
-      <p className="mb-2 text-sm font-semibold">{name}</p>
-      {entries.length === 0 ? (
-        <p className="mb-3 text-sm text-stone-500">{t("noUnavailability")}</p>
-      ) : (
-        <ul className="mb-3 space-y-1 text-sm text-stone-700">
-          {entries.map((entry) => (
-            <li key={entry.id} className="flex items-center justify-between gap-2">
-              <span>
-                {format(parseDayKey(entry.day), "EEE d MMM", {locale: dateLocale})}{" "}
-                {format(new Date(entry.startsAt), "HH:mm")}→{format(new Date(entry.endsAt), "HH:mm")}
-              </span>
-              <Button type="button" variant="ghost" onClick={() => onRemove(entry.id)}>
-                {t("remove")}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {days.length > 0 && (
-        <div className="grid gap-2 sm:grid-cols-[8rem_1fr_1fr_auto] sm:items-end">
-          <div>
-            <Label htmlFor={`unavail-day-${locationId}`}>{t("day")}</Label>
-            <Select
-              id={`unavail-day-${locationId}`}
-              className="w-full"
-              value={days.includes(day) ? day : days[0]}
-              onChange={(event) => setDay(event.target.value)}
-            >
-              {days.map((entry) => (
-                <option key={entry} value={entry}>
-                  {format(parseDayKey(entry), "EEE d MMM", {locale: dateLocale})}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <TimeSelect
-            label={t("unavailableFrom")}
-            value={times.start}
-            onChange={(start) => setTimes((current) => ({ ...current, start }))}
-          />
-          <TimeSelect
-            label={t("unavailableUntil")}
-            value={times.end}
-            onChange={(end) => setTimes((current) => ({ ...current, end }))}
-          />
-          <Button type="button" variant="secondary" onClick={addEntry}>
-            {t("add")}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function TimeSelect({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: DateTimeParts;
-  onChange: (value: DateTimeParts) => void;
-}) {
-  const t = useTranslations("Components");
-  return (
-    <div>
-      <Label className="text-xs">{label}</Label>
-      <div className="flex items-center gap-1">
-        <Select
-          value={value.hour}
-          onChange={(event) => onChange({ ...value, hour: event.target.value })}
-          className="min-h-11 w-20"
-          aria-label={t("hourInput", {label})}
-        >
-          {HOURS_24.map((hour) => (
-            <option key={hour} value={hour}>
-              {hour}
-            </option>
-          ))}
-        </Select>
-        <span className="text-stone-500">:</span>
-        <Select
-          value={value.minute}
-          onChange={(event) => onChange({ ...value, minute: event.target.value })}
-          className="min-h-11 w-20"
-          aria-label={t("minuteInput", {label})}
-        >
-          {MINUTES_5.map((minute) => (
-            <option key={minute} value={minute}>
-              {minute}
-            </option>
-          ))}
-        </Select>
-      </div>
     </div>
   );
 }

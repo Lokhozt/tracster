@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SectionFloatingAction } from "@/components/FloatingActionButton";
@@ -131,7 +132,10 @@ export function LocationsManager({ locations }: { locations: LocationRecord[] })
         <SectionFloatingAction sectionId="locations" label={t("addLocation")} onClick={createSheet.show} />
       </div>
       <p className="mb-4 text-sm text-stone-500">
-        {t("locationsHelp")} {t("locationsOneOffHint")}
+        {t("locationsHelp")} {t("locationsOneOffHint")}{" "}
+        <Link href="/location-unavailability" className="font-medium text-stone-800 underline">
+          {t("locationUnavailabilityEditLink")}
+        </Link>
       </p>
 
       <FormSheet open={createSheet.open} onClose={createSheet.close} title={t("addLocation")}>

@@ -51,6 +51,12 @@
       "intro": "Indiquez les périodes pendant lesquelles vous n’êtes pas disponible. Cliquez sur une date pour marquer toute la journée, cliquez à nouveau pour l’effacer ou utilisez le calendrier pour dessiner, déplacer et redimensionner des plages horaires.",
       "adminIntro": "Indiquez les périodes pendant lesquelles vous ou un autre membre n’êtes pas disponibles. Choisissez le calendrier à modifier, puis dessinez, déplacez et redimensionnez les plages comme d’habitude."
     },
+    "LocationUnavailability": {
+      "title": "Indisponibilité des lieux",
+      "intro": "Indiquez quand chaque lieu de répétition est indisponible. Choisissez un lieu, puis utilisez le même calendrier que pour les indisponibilités des membres.",
+      "noLocations": "Aucun lieu n’est défini pour l’instant.",
+      "addLocationsLink": "Ajouter des lieux dans les paramètres"
+    },
     "Scheduling": {
       "title": "Planification",
       "intro": "Créez un week-end de répétitions optimisé : choisissez les pièces, les jours et les lieux, puis sélectionnez l’un des calendriers proposés. La confirmation créera les répétitions."

@@ -57,6 +57,13 @@ export function NavIcon({ label, className }: { label: NavIconName; className?: 
           <path d="m14 14-4 4M10 14l4 4" />
         </>
       )}
+      {label === "locationUnavailability" && (
+        <>
+          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+          <path d="M10 6h4M10 10h4M10 14h4" />
+        </>
+      )}
       {label === "scheduling" && (
         <>
           <path d="m15 4-1 2-2 1 2 1 1 2 1-2 2-1-2-1Z" />

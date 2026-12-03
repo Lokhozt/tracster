@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.3.3 - 2026-12-02
+
+### Added
+- **Compte**: profile photo when file storage is configured — add, change, or remove it; it appears on your account card (stored under `ressources/user-photos/`).
+- **Location unavailability**: a dedicated page (same week calendar as member unavailability) to mark when each rehearsal location is unavailable; reachable from **Paramètres → Lieux** and from the scheduling tool.
+- **Scheduling**: location unavailability for the selected days and locations is loaded from saved data; the JSON room import still applies mappings but now writes to the database (replacing existing entries for those locations on the imported days).
+
+### Changed
+- **Scheduling**: the per-location time-picker cards for unavailability are removed; edit periods on the location unavailability page instead.
+
+### Fixed
+- Planning: **Prochain rendez-vous** moves on to the next event once one has started, also in an installed app left open (it kept showing the started event as “En ce moment”).
+- Planning: coming back from an event keeps the calendar view (Jour / Semaine / Mois) and the week or month shown.
+- Coming back from an item keeps the filters on **Bar** (all / free slots / mine), **Membres** (search, role, competitor), a choreography’s events (past events), and the statistics (mode and selection).
+- Choreography videos: thumbtack pin icon and **Épinglée** badge for choreographers; on phones the pin control reflects the new state right after a tap.
+
 ## 1.3.2 - 2026-11-23
 
 ### Added
@@ -32,10 +48,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Planning and Choreographies: coming back from an event or a choreography keeps the filters (my / all, search, past events, bar, types, representation).
 - Choreography overview: the Resources card is always shown (with the number of resources), so participants can open the resources even when none is pinned.
 - **Bar**: a party with a long name no longer pushes every card past the edge of the phone screen.
-- Planning: "Prochain rendez-vous" moves on to the next event once one has started, also in an installed app left open (it kept showing the started event as "En ce moment").
-- Planning: coming back from an event keeps the calendar view (Jour / Semaine / Mois) and the week or month shown.
-- Coming back from an item keeps the filters on **Bar** (all / free slots / mine), **Membres** (search, role, competitor), a choreography's events (past events) and the statistics (mode and selection).
-- Choreography videos: a thumbtack icon for pinning, an "Épinglée" badge on pinned videos for choreographers, and on phones the pin button shows the new state right after a tap.
 
 ## 1.3.1 - 2026-11-17
 

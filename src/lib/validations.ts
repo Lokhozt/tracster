@@ -60,6 +60,26 @@ export const profilePhotoCompleteSchema = z.object({
   storageKey: z.string().trim().min(1).max(512),
 });
 
+const isoDateKeySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const locationUnavailabilityQuerySchema = z.object({
+  from: z.string().datetime(),
+  to: z.string().datetime(),
+  locationIds: z.array(z.string().trim().min(1)).min(1),
+});
+
+export const locationUnavailabilityBulkSchema = z.object({
+  days: z.array(isoDateKeySchema).min(1),
+  locationIds: z.array(z.string().trim().min(1)).min(1),
+  unavailabilities: z.array(
+    z.object({
+      locationId: z.string().trim().min(1),
+      startsAt: z.string().datetime(),
+      endsAt: z.string().datetime(),
+    }),
+  ),
+});
+
 /** Account preferences saved one at a time from the Compte page. */
 export const updateOwnPreferencesSchema = z.object({
   displayLanguage: z.enum(["english", "french"]).optional(),

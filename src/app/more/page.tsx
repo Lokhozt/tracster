@@ -36,6 +36,11 @@ export default async function MorePage() {
         {hasAdminPrivileges(user) && (
           <MenuGroup title={tNavigation("administration")}>
             <MenuRow href="/scheduling" icon="wand" label={tNavigation("scheduling")} />
+            <MenuRow
+              href="/location-unavailability"
+              icon="building"
+              label={tNavigation("locationUnavailability")}
+            />
             <MenuRow href="/settings" icon="gear" label={tNavigation("settings")} />
           </MenuGroup>
         )}
